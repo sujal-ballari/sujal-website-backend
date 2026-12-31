@@ -1,17 +1,18 @@
 
 import { telegramRequest } from "../lib/telegram.js";
 
-function authorized(req) {
-  const expected = process.env.ADMIN_SECRET;
-  const supplied = req.headers.authorization;
-
-  return Boolean(
-    expected &&
-    supplied === `Bearer ${expected}`
-  );
-}
-
 export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method === "GET") {
     return res.status(200).json({
       success: true,
@@ -25,10 +26,13 @@ export default async function handler(req, res) {
     });
   }
 
-  if (!authorized(req)) {
-    return res.status(401).json({
-      error: "Unauthorized"
-    });
+  const expected = process.env.ADMIN_SECRET;
+
+  if (
+    !expected ||
+    req.headers.authorization !== `Bearer ${expected}`
+  ) {
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   try {
@@ -58,8 +62,7 @@ export default async function handler(req, res) {
       success: true,
       messageId: result.message_id
     });
-
-  } catch {
+  } catch (error) {
     return res.status(500).json({
       error: "Could not save content"
     });
